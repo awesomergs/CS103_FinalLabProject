@@ -28,4 +28,5 @@ public:
     void        buryCard(Card* c);   // stashes card at the bottom of the draw pile
     const Card* peekTop() const;
     bool        isEmpty() const { return drawPile.empty(); }
+    int         size()    const { return (int)drawPile.size(); }
 };

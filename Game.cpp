@@ -2,7 +2,23 @@
 #include <iostream>
 #include <limits>
 
+static int readInt() {
+    int n;
+    while (!(std::cin >> n)) {
+        std::cin.clear();
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+    }
+    return n;
+}
+
 Game::Game() : current(0), activeColor(Color::Red) {
+    std::cout << "Player 1 name: ";
+    std::getline(std::cin, playerNames[0]);
+    if (playerNames[0].empty()) playerNames[0] = "Player 1";
+    std::cout << "Player 2 name: ";
+    std::getline(std::cin, playerNames[1]);
+    if (playerNames[1].empty()) playerNames[1] = "Player 2";
+
     for (int i = 0; i < 7; ++i) {
         hands[0].addCard(deck.draw());
         hands[1].addCard(deck.draw());
@@ -38,7 +54,6 @@ Color Game::chooseColor() const {
     return opts[ch];
 }
 
-// forces the other player to draw and notifies them if they're skipped
 void Game::handleFallout(const TurnEffect& effect) {
     int other = 1 - current;
     for (int i = 0; i < effect.forceDraw; ++i) {
@@ -46,7 +61,7 @@ void Game::handleFallout(const TurnEffect& effect) {
         if (c) hands[other].addCard(c);
     }
     if (effect.skipNext)
-        std::cout << "Player " << (other + 1) << " is skipped.\n";
+        std::cout << playerNames[other] << " is skipped.\n";
 }
 
 bool Game::hasPlayable(const Hand& h) const {
@@ -56,21 +71,16 @@ bool Game::hasPlayable(const Hand& h) const {
     return false;
 }
 
-static int readInt() {
-    int n;
-    while (!(std::cin >> n)) {
-        std::cin.clear();
-        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-    }
-    return n;
-}
-
 void Game::run() {
     std::cout << "=== UNO -- 2 Player ===\n";
 
     while (true) {
+        int other = 1 - current;
         const Card* top = deck.peekTop();
-        std::cout << "\n--- Player " << (current + 1) << "'s turn ---\n";
+
+        std::cout << "\n--- " << playerNames[current] << "'s turn ---\n";
+        std::cout << playerNames[other] << " has " << hands[other].cards.size()
+                  << " card(s).  Draw pile: " << deck.size() << " card(s).\n";
         std::cout << "Discard: " << top->display();
         if (top->color == Color::Wild)
             std::cout << " (active: " << colorName(activeColor) << ")";
@@ -78,7 +88,7 @@ void Game::run() {
         hands[current].display(activeColor);
 
         TurnEffect effect;
-        bool skipTurn = false;
+        bool cardPlayed = false;
 
         if (hasPlayable(hands[current])) {
             int idx;
@@ -97,48 +107,72 @@ void Game::run() {
             }
             Card* c = hands[current].removeCard(idx);
             std::cout << "Played: " << c->display() << "\n";
-            if (c->color == Color::Wild)
+            if (c->color == Color::Wild) {
                 activeColor = chooseColor();
-            else
+                std::cout << "Active color: " << colorName(activeColor) << "\n";
+            } else {
                 activeColor = c->color;
+            }
             effect = c->applyEffect();
             deck.discard(c);
+            cardPlayed = true;
         } else {
+            // draw until a playable card is found
             std::cout << "No playable cards. Drawing...\n";
-            Card* drawn = deck.draw();
-            if (!drawn) {
-                std::cout << "Deck is empty, nothing to draw.\n";
-            } else {
+            Card* playableDrawn = nullptr;
+            while (!playableDrawn) {
+                Card* drawn = deck.draw();
+                if (!drawn) {
+                    std::cout << "Deck is empty, nothing to draw.\n";
+                    break;
+                }
                 std::cout << "Drew: " << drawn->display() << "\n";
                 if (drawn->isPlayable(activeColor, deck.peekTop())) {
-                    std::cout << "It's playable! Play it? 1=yes  0=keep: ";
-                    if (readInt() == 1) {
-                        std::cout << "Played: " << drawn->display() << "\n";
-                        if (drawn->color == Color::Wild)
-                            activeColor = chooseColor();
-                        else
-                            activeColor = drawn->color;
-                        effect = drawn->applyEffect();
-                        deck.discard(drawn);
-                    } else {
-                        hands[current].addCard(drawn);
-                    }
+                    playableDrawn = drawn;
                 } else {
                     hands[current].addCard(drawn);
+                }
+            }
+            if (playableDrawn) {
+                std::cout << "It's playable! Play it? 1=yes  0=keep: ";
+                if (readInt() == 1) {
+                    std::cout << "Played: " << playableDrawn->display() << "\n";
+                    if (playableDrawn->color == Color::Wild) {
+                        activeColor = chooseColor();
+                        std::cout << "Active color: " << colorName(activeColor) << "\n";
+                    } else {
+                        activeColor = playableDrawn->color;
+                    }
+                    effect = playableDrawn->applyEffect();
+                    deck.discard(playableDrawn);
+                    cardPlayed = true;
+                } else {
+                    hands[current].addCard(playableDrawn);
+                }
+            }
+        }
+
+        // when a player drops to 1 card, opponent can call Uno
+        if (cardPlayed && hands[current].cards.size() == 1) {
+            std::cout << playerNames[other] << ", call Uno on " << playerNames[current]
+                      << "? 1=yes  0=no: ";
+            if (readInt() == 1) {
+                std::cout << playerNames[current] << " must draw 2 penalty cards!\n";
+                for (int i = 0; i < 2; ++i) {
+                    Card* c = deck.draw();
+                    if (c) hands[current].addCard(c);
                 }
             }
         }
 
         if (hands[current].isEmpty()) {
-            std::cout << "Player " << (current + 1) << " wins! UNO!\n";
+            std::cout << playerNames[current] << " wins! UNO!\n";
             return;
         }
 
         handleFallout(effect);
-        if (effect.skipNext) skipTurn = true;
 
-        // skipTurn means the current player goes again
-        if (!skipTurn)
+        if (!effect.skipNext)
             current = 1 - current;
     }
 }
