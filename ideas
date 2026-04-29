@@ -1,0 +1,27 @@
+sure, here's a rough brain dump:
+
+deck is 108 cards: 4 colors (red, blue, green, yellow), numbers 0-9, skip, reverse, draw two for each color, plus 4 wild and 4 wild draw four
+shuffle deck, deal 7 cards to each player, flip top card to start discard pile (if it's a wild, bury it and flip again)
+game loop starts, pick who goes first (random or player 1)
+on each turn: show current discard top, show current player's hand
+player picks a card by index, validate it (matches color or matches value/type, or it's a wild)
+if invalid, ask again
+if player has no valid card, draw one from deck
+
+if drawn card is playable, they can play it immediately or keep it
+if not playable, turn passes
+
+
+if deck is empty, take discard pile except top card, reshuffle it into new deck
+apply card effects before passing turn:
+
+skip: next player loses their turn
+reverse: with 2 players this just acts like a skip
+draw two: next player draws 2, loses turn
+wild: current player picks new color
+wild draw four: current player picks color, next player draws 4 and loses turn
+
+
+check if current player's hand is empty after playing — if so, they win
+pass turn (respecting direction, though with 2 players direction doesn't matter much)
+loop back
