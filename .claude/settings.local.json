@@ -1,7 +1,8 @@
 {
   "permissions": {
     "allow": [
-      "Bash(g++ -std=c++17 -Wall -o uno_test main.cpp Card.cpp Deck.cpp Game.cpp)"
+      "Bash(g++ -std=c++17 -Wall -o uno_test main.cpp Card.cpp Deck.cpp Game.cpp)",
+      "Bash(g++ -std=c++17 -o uno main.cpp Card.cpp Deck.cpp Game.cpp)"
     ]
   }
 }

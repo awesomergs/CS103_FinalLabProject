@@ -40,20 +40,20 @@ public:
 
 class SkipCard : public Card {
 public:
-    SkipCard(Color c) : Card(c, "Skip") {}
+    SkipCard(Color c) : Card(c, "🚫") {}
     TurnEffect applyEffect() override { return {true, 0}; }
 };
 
 // with 2 players, reverse just acts like a skip
 class ReverseCard : public Card {
 public:
-    ReverseCard(Color c) : Card(c, "Reverse") {}
+    ReverseCard(Color c) : Card(c, "🔄") {}
     TurnEffect applyEffect() override { return {true, 0}; }
 };
 
 class DrawTwoCard : public Card {
 public:
-    DrawTwoCard(Color c) : Card(c, "Draw Two") {}
+    DrawTwoCard(Color c) : Card(c, "+2") {}
     TurnEffect applyEffect() override { return {true, 2}; }
 };
 
@@ -65,6 +65,6 @@ public:
 
 class WildDrawFourCard : public Card {
 public:
-    WildDrawFourCard() : Card(Color::Wild, "Wild Draw Four") {}
+    WildDrawFourCard() : Card(Color::Wild, "Wild +4") {}
     TurnEffect applyEffect() override { return {true, 4}; }
 };
